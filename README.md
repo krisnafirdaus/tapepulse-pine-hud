@@ -1,6 +1,6 @@
 # TapePulse · Free CME Futures Session Levels & 5-Year Probability HUD (Pine Script v6)
 
-Open-source TradingView **Pine Script v6** indicator for **CME Globex futures** (`ES`/`MES`, `NQ`/`MNQ`, `GC`/`MGC`, `CL`/`MCL`) built by **[TapePulse](https://www.tapepulse.app)**.
+Open-source (**MPL-2.0**) TradingView **Pine Script v6** indicator for **CME Globex futures** (`ES`/`MES`, `NQ`/`MNQ`, `GC`/`MGC`, `CL`/`MCL`) built by **[TapePulse](https://www.tapepulse.app)**.
 
 Computes all session levels strictly causally from your own TradingView chart bars (zero external raw exchange feeds) and overlays derived **5-year CME Globex hit rates** (`1,267 NY RTH` and `1,271 ASIA` sessions, Jan 2022–Nov 2026, roll days excluded).
 
@@ -25,6 +25,10 @@ Computes all session levels strictly causally from your own TradingView chart ba
 - **Out-of-Sample Strategy Audits:** https://www.tapepulse.app/research
 - **Remote CME MCP Server for Claude / Cursor / Codex:** https://www.tapepulse.app/agents
 - **Updates on X:** https://x.com/tapepulseapp
+
+## License & Trademarks
+- **License:** [Mozilla Public License 2.0 (MPL-2.0)](./LICENSE) — Copyright © 2026 TapePulse (BALIRICA INC). Aligns with TradingView's default open-source script license: anyone may inspect, use, and build on this script, and modifications to covered files must remain open under MPL-2.0.
+- **Trademarks:** CME, CME Globex, E-mini, Micro E-mini, TradingView, and Pine Script are trademarks or registered trademarks of their respective owners. TapePulse is an independent analytics project and is not affiliated with, sponsored by, or endorsed by CME Group or TradingView.
 
 ---
 
