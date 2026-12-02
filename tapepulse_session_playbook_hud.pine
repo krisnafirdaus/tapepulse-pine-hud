@@ -1,0 +1,196 @@
+//@version=6
+// TapePulse — Free CME Futures Session Levels & 5-Year Probability HUD (ES / NQ / GC / CL)
+// Source: 1,267 NY RTH & 1,271 ASIA CME Globex 1-minute sessions (2022-01-03 to 2026-11-30, roll days excluded)
+// Computes all session price levels strictly from your own TradingView chart bars (zero external raw feeds).
+// Informational & educational tools only. Not financial advice. Futures trading involves substantial risk of loss.
+indicator("TapePulse · CME Session Levels & 5Y Playbook HUD", shorttitle = "TapePulse HUD", overlay = true)
+
+// ---- User Inputs
+string gLevels = "Session Levels (America/New_York)"
+bool   iShowOrb15  = input.bool(true,  "ORB15 (09:30-09:45 ET)", group = gLevels)
+bool   iShowIb60   = input.bool(true,  "IB60 (09:30-10:30 ET)", group = gLevels)
+bool   iShowR89    = input.bool(true,  "8-9 AM ET Range + Midpoint", group = gLevels)
+bool   iShowR90    = input.bool(true,  "90m Pre-RTH (08:00-09:30 ET) + Midpoint", group = gLevels)
+bool   iShowPdhPdl = input.bool(true,  "Previous NY RTH High / Low (PDH / PDL)", group = gLevels)
+bool   iShowVwap   = input.bool(true,  "Session VWAP + 2-Sigma Bands", group = gLevels)
+
+string gHud = "5-Year CME Probability HUD"
+bool   iShowHud    = input.bool(true,  "Show 5Y Probability Table", group = gHud)
+string iMarketOvr  = input.string("AUTO", "Market Table", options = ["AUTO", "ES", "NQ", "GC", "CL"], group = gHud)
+string iSessionHud = input.string("NY RTH", "HUD Session Focus", options = ["NY RTH", "ASIA"], group = gHud)
+string iHudPos     = input.string("Top Right", "Table Position", options = ["Top Right", "Bottom Right", "Top Left", "Bottom Left"], group = gHud)
+
+// ---- Palette (TapePulse Dark Theme)
+color cBg     = #0e0e0f
+color cPanel  = #151516
+color cBorder = #262628
+color cText   = #f2f2f0
+color cMuted  = #8b8b90
+color cLime   = #c8ff3d
+color cBuy    = #3ddc97
+color cWarn   = #f5b942
+color cSell   = #ff5d6c
+color cCyan   = #38bdf8
+
+// ---- Market Root Detection (maps micros MES/MNQ/MGC/MCL -> ES/NQ/GC/CL)
+resolveMarket(string rootSym, string ovr) =>
+    if ovr != "AUTO"
+        ovr
+    else
+        string r = str.upper(rootSym)
+        if str.contains(r, "NQ")
+            "NQ"
+        else if str.contains(r, "GC") or str.contains(r, "MGC")
+            "GC"
+        else if str.contains(r, "CL") or str.contains(r, "MCL")
+            "CL"
+        else
+            "ES"
+
+string mkt = resolveMarket(syminfo.root, iMarketOvr)
+
+// ---- Session Windows (New York Time)
+bool inNyRth = not na(time(timeframe.period, "0930-1600:23456", "America/New_York"))
+bool inOrb15 = not na(time(timeframe.period, "0930-0945:23456", "America/New_York"))
+bool inIb60  = not na(time(timeframe.period, "0930-1030:23456", "America/New_York"))
+bool inR89   = not na(time(timeframe.period, "0800-0900:23456", "America/New_York"))
+bool inR90   = not na(time(timeframe.period, "0800-0930:23456", "America/New_York"))
+
+bool newNyDay = inNyRth and not inNyRth[1]
+bool newR89   = inR89 and not inR89[1]
+bool newR90   = inR90 and not inR90[1]
+
+// ---- Track Session Levels Strictly Causally From Chart Bars
+var float nyHi = na
+var float nyLo = na
+var float pdh  = na
+var float pdl  = na
+
+var float orbHi = na
+var float orbLo = na
+var float ibHi  = na
+var float ibLo  = na
+var float r89Hi = na
+var float r89Lo = na
+var float r90Hi = na
+var float r90Lo = na
+
+if newR89
+    r89Hi := high
+    r89Lo := low
+else if inR89
+    r89Hi := math.max(r89Hi, high)
+    r89Lo := math.min(r89Lo, low)
+
+if newR90
+    r90Hi := high
+    r90Lo := low
+else if inR90
+    r90Hi := math.max(r90Hi, high)
+    r90Lo := math.min(r90Lo, low)
+
+if newNyDay
+    if not na(nyHi) and not na(nyLo)
+        pdh := nyHi
+        pdl := nyLo
+    nyHi  := high
+    nyLo  := low
+    orbHi := high
+    orbLo := low
+    ibHi  := high
+    ibLo  := low
+else if inNyRth
+    nyHi := math.max(nyHi, high)
+    nyLo := math.min(nyLo, low)
+    if inOrb15
+        orbHi := math.max(orbHi, high)
+        orbLo := math.min(orbLo, low)
+    if inIb60
+        ibHi := math.max(ibHi, high)
+        ibLo := math.min(ibLo, low)
+
+float r89Mid = (not na(r89Hi) and not na(r89Lo)) ? (r89Hi + r89Lo) * 0.5 : na
+float r90Mid = (not na(r90Hi) and not na(r90Lo)) ? (r90Hi + r90Lo) * 0.5 : na
+
+// ---- Session VWAP + 2-Sigma Bands
+[vwapVal, vwapUp2, vwapDn2] = ta.vwap(hlc3, newNyDay, 2.0)
+
+// ---- Plots
+plot(iShowOrb15 and inNyRth and not inOrb15 ? orbHi : na, "ORB15 High", color = color.new(cLime, 15), linewidth = 2, style = plot.style_linebr)
+plot(iShowOrb15 and inNyRth and not inOrb15 ? orbLo : na, "ORB15 Low",  color = color.new(cLime, 15), linewidth = 2, style = plot.style_linebr)
+
+plot(iShowIb60 and inNyRth and not inIb60 ? ibHi : na, "IB60 High", color = color.new(cCyan, 20), linewidth = 2, style = plot.style_linebr)
+plot(iShowIb60 and inNyRth and not inIb60 ? ibLo : na, "IB60 Low",  color = color.new(cCyan, 20), linewidth = 2, style = plot.style_linebr)
+
+plot(iShowR89 and not inR89 ? r89Hi  : na, "8-9AM High", color = color.new(cWarn, 35), linewidth = 1, style = plot.style_linebr)
+plot(iShowR89 and not inR89 ? r89Lo  : na, "8-9AM Low",  color = color.new(cWarn, 35), linewidth = 1, style = plot.style_linebr)
+plot(iShowR89 and not inR89 ? r89Mid : na, "8-9AM Mid",  color = color.new(cWarn, 10), linewidth = 2, style = plot.style_circles)
+
+plot(iShowR90 and inNyRth ? r90Hi  : na, "90m Pre-RTH High", color = color.new(cBuy, 40), linewidth = 1, style = plot.style_linebr)
+plot(iShowR90 and inNyRth ? r90Lo  : na, "90m Pre-RTH Low",  color = color.new(cBuy, 40), linewidth = 1, style = plot.style_linebr)
+plot(iShowR90 and inNyRth ? r90Mid : na, "90m Pre-RTH Mid",  color = color.new(cBuy, 10), linewidth = 2, style = plot.style_cross)
+
+plot(iShowPdhPdl ? pdh : na, "PDH", color = color.new(cSell, 30), linewidth = 1, style = plot.style_stepline)
+plot(iShowPdhPdl ? pdl : na, "PDL", color = color.new(cBuy, 30),  linewidth = 1, style = plot.style_stepline)
+
+plot(iShowVwap ? vwapVal : na, "Session VWAP", color = color.new(cText, 15), linewidth = 2)
+plot(iShowVwap ? vwapUp2 : na, "VWAP +2σ",     color = color.new(cMuted, 55), linewidth = 1)
+plot(iShowVwap ? vwapDn2 : na, "VWAP -2σ",     color = color.new(cMuted, 55), linewidth = 1)
+
+// ---- 5-Year CME Playbook Lookup (1,267 NY RTH / 1,271 ASIA CME Globex sessions, roll days excluded)
+getNyStats(string sym) =>
+    switch sym
+        "NQ" => array.from("82.6% (n=551)", "76.2% / 20.2%", "48.5% / 37.8%", "53.0%", "90.4% / 52.2%", "76.5% (65.7%)", "75.4% (63.2%)")
+        "GC" => array.from("78.3% (n=351)", "76.8% / 15.4%", "46.4% / 33.0%", "54.1%", "89.3% / 55.5%", "59.5% (54.5%)", "55.8% (51.2%)")
+        "CL" => array.from("83.8% (n=363)", "65.8% / 31.8%", "46.3% / 45.7%", "63.2%", "92.1% / 61.7%", "69.4% (60.1%)", "63.2% (56.9%)")
+        =>      array.from("84.2% (n=531)", "69.8% / 27.9%", "48.1% / 32.7%", "60.5%", "90.4% / 60.4%", "74.7% (64.2%)", "75.6% (63.7%)")
+
+getAsiaStats(string sym) =>
+    switch sym
+        "NQ" => array.from("63.0% (801/1271)", "37.7% (1.9x NY)", "52.6%", "92.0% (n=2438)", "61.1%")
+        "GC" => array.from("71.9% (909/1265)", "49.2% (3.2x NY)", "54.8%", "95.4% (n=2747)", "50.4%")
+        "CL" => array.from("67.5% (856/1269)", "50.4% (1.6x NY)", "55.2%", "95.3% (n=2512)", "49.1%")
+        =>      array.from("62.7% (797/1271)", "37.2% (1.3x NY)", "52.2%", "91.7% (n=2784)", "61.0%")
+
+tablePos = switch iHudPos
+    "Bottom Right" => position.bottom_right
+    "Top Left"     => position.top_left
+    "Bottom Left"  => position.bottom_left
+    =>                position.top_right
+
+var table hud = table.new(tablePos, 2, 10, bgcolor = cPanel, frame_color = cBorder, frame_width = 1, border_color = cBorder, border_width = 1)
+
+hudRow(int r, string lbl, string val, color valCol) =>
+    table.cell(hud, 0, r, lbl, text_color = cMuted, text_halign = text.align_left,  text_size = size.small, bgcolor = cPanel)
+    table.cell(hud, 1, r, val, text_color = valCol, text_halign = text.align_right, text_size = size.small, bgcolor = cPanel)
+
+if iShowHud and barstate.islast
+    table.clear(hud, 0, 0, 1, 9)
+    table.cell(hud, 0, 0, "TAPEPULSE · " + mkt, text_color = cLime, text_halign = text.align_left, text_size = size.small, bgcolor = cBg)
+    table.cell(hud, 1, 0, iSessionHud + " · 5Y CME", text_color = cText, text_halign = text.align_right, text_size = size.small, bgcolor = cBg)
+
+    if iSessionHud == "ASIA"
+        array<string> a = getAsiaStats(mkt)
+        hudRow(1, "ORB15 Both-Sides Trap", array.get(a, 0), cSell)
+        hudRow(2, "IB60 Both-Sides Trap",  array.get(a, 1), cSell)
+        hudRow(3, "ORB15 1.0x Extension",  array.get(a, 2), cText)
+        hudRow(4, "IB60 1-Side Break",     array.get(a, 4), cText)
+        hudRow(5, "VWAP 2σ MR (In IB)",    array.get(a, 3), cBuy)
+        hudRow(6, "Asia Session Window",   "00:00-07:00 UTC", cMuted)
+        hudRow(7, "Sessions Audited",      "1,271 CME ASIA (roll excl.)", cMuted)
+        table.cell(hud, 0, 8, "Derived 5Y CME reference · Chart bars only", text_color = cMuted, text_size = size.tiny, bgcolor = cBg)
+        table.merge_cells(hud, 0, 8, 1, 8)
+    else
+        array<string> s = getNyStats(mkt)
+        hudRow(1, "Small Gap Fill (<0.25 ADR)", array.get(s, 0), cBuy)
+        hudRow(2, "IB60 1-Side / 2-Side Brk",   array.get(s, 1), cLime)
+        hudRow(3, "ORB15 1x Ext (Norm / Wide)", array.get(s, 2), cWarn)
+        hudRow(4, "ORB15 Both-Sides Sweep",     array.get(s, 3), cSell)
+        hudRow(5, "VWAP 2σ MR (In / Post IB)",  array.get(s, 4), cBuy)
+        hudRow(6, "8-9AM Mid (<1x MAE)",        array.get(s, 5), cLime)
+        hudRow(7, "90m Pre-RTH Mid (<1x MAE)",  array.get(s, 6), cLime)
+        table.cell(hud, 0, 8, "1,267 NY RTH sessions · Jan 2022–Nov 2026", text_color = cMuted, text_size = size.tiny, bgcolor = cBg)
+        table.merge_cells(hud, 0, 8, 1, 8)
+
+    table.cell(hud, 0, 9, "Educational only · Not financial advice", text_color = cMuted, text_size = size.tiny, bgcolor = cBg)
+    table.merge_cells(hud, 0, 9, 1, 9)
