@@ -14,10 +14,12 @@ bool   iShowIb60   = input.bool(true,  "IB60 (09:30-10:30 ET)", group = gLevels)
 bool   iShowR89    = input.bool(true,  "8-9 AM ET Range + Midpoint", group = gLevels)
 bool   iShowR90    = input.bool(true,  "90m Pre-RTH (08:00-09:30 ET) + Midpoint", group = gLevels)
 bool   iShowPdhPdl = input.bool(true,  "Previous NY RTH High / Low (PDH / PDL)", group = gLevels)
+bool   iShowPdc    = input.bool(true,  "Yesterday's Close (PDC)", group = gLevels)
 bool   iShowVwap   = input.bool(true,  "Session VWAP + 2-Sigma Bands", group = gLevels)
 
 string gHud = "5-Year CME Probability HUD"
-bool   iShowHud    = input.bool(true,  "Show 5Y Probability Table", group = gHud)
+bool   iShowHud       = input.bool(true,  "Show 5Y Probability Table", group = gHud)
+bool   iShowLevelNums = input.bool(true,  "Show Active Level Prices in HUD", group = gHud)
 string iMarketOvr  = input.string("AUTO", "Market Table", options = ["AUTO", "ES", "NQ", "GC", "CL"], group = gHud)
 string iSessionHud = input.string("NY RTH", "HUD Session Focus", options = ["NY RTH", "ASIA"], group = gHud)
 string iHudPos     = input.string("Top Right", "Table Position", options = ["Top Right", "Bottom Right", "Top Left", "Bottom Left"], group = gHud)
@@ -38,6 +40,7 @@ color cBuy    = #3ddc97
 color cWarn   = #f5b942
 color cSell   = #ff5d6c
 color cCyan   = #38bdf8
+color cPurple = #c084fc
 
 // ---- Market Root Detection (maps micros MES/MNQ/MGC/MCL -> ES/NQ/GC/CL)
 resolveMarket(string rootSym, string ovr) =>
@@ -156,6 +159,11 @@ if inNyRth and barstate.isconfirmed
 float r89Mid = (not na(r89Hi) and not na(r89Lo)) ? (r89Hi + r89Lo) * 0.5 : na
 float r90Mid = (not na(r90Hi) and not na(r90Lo)) ? (r90Hi + r90Lo) * 0.5 : na
 
+// Active prior completed NY RTH session levels (strictly causal: uses last completed RTH during pre-market/ETH)
+float dispPdh = inNyRth ? pdh : (not na(nyHi) ? nyHi : pdh)
+float dispPdl = inNyRth ? pdl : (not na(nyLo) ? nyLo : pdl)
+float dispPdc = inNyRth ? priorNyClose : (not na(lastNyClose) ? lastNyClose : priorNyClose)
+
 // ---- Session VWAP + 2-Sigma Bands & Volatility Context (Zero Lookahead)
 [vwapVal, vwapUp2, vwapDn2] = ta.vwap(hlc3, newNyDay, 2.0)
 float atr14    = ta.atr(14)
@@ -268,8 +276,9 @@ plot(iShowR90 and inNyRth ? r90Hi  : na, "90m Pre-RTH High", color = color.new(c
 plot(iShowR90 and inNyRth ? r90Lo  : na, "90m Pre-RTH Low",  color = color.new(cBuy, 40), linewidth = 1, style = plot.style_linebr)
 plot(iShowR90 and inNyRth ? r90Mid : na, "90m Pre-RTH Mid",  color = color.new(cBuy, 10), linewidth = 2, style = plot.style_cross)
 
-plot(iShowPdhPdl ? pdh : na, "PDH", color = color.new(cSell, 30), linewidth = 1, style = plot.style_stepline)
-plot(iShowPdhPdl ? pdl : na, "PDL", color = color.new(cBuy, 30),  linewidth = 1, style = plot.style_stepline)
+plot(iShowPdhPdl ? dispPdh : na, "PDH", color = color.new(cSell, 30), linewidth = 1, style = plot.style_stepline)
+plot(iShowPdhPdl ? dispPdl : na, "PDL", color = color.new(cBuy, 30),  linewidth = 1, style = plot.style_stepline)
+plot(iShowPdc    ? dispPdc : na, "Yesterday Close (PDC)", color = color.new(cPurple, 15), linewidth = 2, style = plot.style_stepline)
 
 plot(iShowVwap ? vwapVal : na, "Session VWAP", color = color.new(cText, 15), linewidth = 2)
 plot(iShowVwap ? vwapUp2 : na, "VWAP +2σ",     color = color.new(cMuted, 55), linewidth = 1)
@@ -362,7 +371,7 @@ f_buildPacket(array<string> ring) =>
     pk += ',"ib60_high":' + f_num(ibHi, fp) + ',"ib60_low":' + f_num(ibLo, fp)
     pk += ',"r89_high":' + f_num(r89Hi, fp) + ',"r89_low":' + f_num(r89Lo, fp) + ',"r89_mid":' + f_num(r89Mid, fp)
     pk += ',"r90_high":' + f_num(r90Hi, fp) + ',"r90_low":' + f_num(r90Lo, fp) + ',"r90_mid":' + f_num(r90Mid, fp)
-    pk += ',"pdh":' + f_num(pdh, fp) + ',"pdl":' + f_num(pdl, fp)
+    pk += ',"pdh":' + f_num(dispPdh, fp) + ',"pdl":' + f_num(dispPdl, fp) + ',"pdc":' + f_num(dispPdc, fp)
     pk += ',"vwap":' + f_num(vwapVal, fp) + ',"vwap_up2":' + f_num(vwapUp2, fp) + ',"vwap_dn2":' + f_num(vwapDn2, fp) + '}'
     // Causal CME session structure state
     pk += ',"session_state":{"gap_dir":"' + gapDir + '","gap_bucket":"' + gapBucket + '","gap_filled":' + f_bool(gapFilled)
@@ -399,14 +408,20 @@ tablePos = switch iHudPos
     "Bottom Left"  => position.bottom_left
     =>                position.top_right
 
-var table hud = table.new(tablePos, 2, 11, bgcolor = cPanel, frame_color = cBorder, frame_width = 1, border_color = cBorder, border_width = 1)
+var table hud = table.new(tablePos, 2, 16, bgcolor = cPanel, frame_color = cBorder, frame_width = 1, border_color = cBorder, border_width = 1)
 
 hudRow(int r, string lbl, string val, color valCol) =>
     table.cell(hud, 0, r, lbl, text_color = cMuted, text_halign = text.align_left,  text_size = size.small, bgcolor = cPanel)
     table.cell(hud, 1, r, val, text_color = valCol, text_halign = text.align_right, text_size = size.small, bgcolor = cPanel)
 
+f_px(float x) =>
+    na(x) ? "n/a" : str.tostring(x, format.mintick)
+
+f_pair(float hi, float lo) =>
+    (na(hi) or na(lo)) ? "n/a" : str.tostring(hi, format.mintick) + " / " + str.tostring(lo, format.mintick)
+
 if iShowHud and barstate.islast
-    table.clear(hud, 0, 0, 1, 10)
+    table.clear(hud, 0, 0, 1, 15)
     table.cell(hud, 0, 0, "TAPEPULSE · " + mkt, text_color = cLime, text_halign = text.align_left, text_size = size.small, bgcolor = cBg)
     table.cell(hud, 1, 0, iSessionHud + " · 5Y CME", text_color = cText, text_halign = text.align_right, text_size = size.small, bgcolor = cBg)
 
@@ -421,8 +436,6 @@ if iShowHud and barstate.islast
         hudRow(7, "Sessions Audited",      "1,271 CME ASIA (roll excl.)", cMuted)
         if iShowState
             hudRow(8, "Live State", activeSess + " · VWAP " + vwapTag, cCyan)
-        table.cell(hud, 0, 9, "Derived 5Y CME reference · Chart bars only", text_color = cMuted, text_size = size.tiny, bgcolor = cBg)
-        table.merge_cells(hud, 0, 9, 1, 9)
     else
         array<string> s = getNyStats(mkt)
         hudRow(1, "Small Gap Fill (<0.25 ADR)", array.get(s, 0), cBuy)
@@ -436,8 +449,19 @@ if iShowHud and barstate.islast
             string liveStr = "ORB " + orbState + " · IB " + ibState + " · " + vwapTag
             color liveCol = (orbState == "BOTH_SIDES" or ibState == "BOTH_SIDES") ? cSell : (ibState == "BREAK_HIGH" or ibState == "BREAK_LOW") ? cWarn : cCyan
             hudRow(8, "Live State", liveStr, liveCol)
-        table.cell(hud, 0, 9, "1,267 NY RTH sessions · Jan 2022–Nov 2026", text_color = cMuted, text_size = size.tiny, bgcolor = cBg)
-        table.merge_cells(hud, 0, 9, 1, 9)
 
-    table.cell(hud, 0, 10, "Educational only · Not financial advice", text_color = cMuted, text_size = size.tiny, bgcolor = cBg)
-    table.merge_cells(hud, 0, 10, 1, 10)
+    if iShowLevelNums
+        string pdcTag = (inNyRth and gapDir != "NA" and gapBucket != "NA") ? (gapFilled ? " (Filled)" : " (" + gapDir + " " + gapBucket + ")") : ""
+        string pdcTxt = na(dispPdc) ? "n/a" : f_px(dispPdc) + pdcTag
+        hudRow(9,  "Yesterday Close (PDC)", pdcTxt, cPurple)
+        hudRow(10, "PDH / PDL",             f_pair(dispPdh, dispPdl), cText)
+        hudRow(11, "ORB15 H / L",           f_pair(orbHi, orbLo), cLime)
+        hudRow(12, "IB60 H / L",            f_pair(ibHi, ibLo), cCyan)
+        hudRow(13, "8-9AM Mid / VWAP",      f_px(r89Mid) + " / " + f_px(vwapVal), cWarn)
+
+    string metaFooter = iSessionHud == "ASIA" ? "Derived 5Y CME reference · Chart bars only" : "1,267 NY RTH sessions · Jan 2022–Nov 2026"
+    table.cell(hud, 0, 14, metaFooter, text_color = cMuted, text_size = size.tiny, bgcolor = cBg)
+    table.merge_cells(hud, 0, 14, 1, 14)
+
+    table.cell(hud, 0, 15, "Educational only · Not financial advice", text_color = cMuted, text_size = size.tiny, bgcolor = cBg)
+    table.merge_cells(hud, 0, 15, 1, 15)

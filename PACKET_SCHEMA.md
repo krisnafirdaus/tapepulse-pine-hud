@@ -21,7 +21,7 @@ All price levels and candle fields are computed **locally from the user's own Tr
 | `candle` | object | Current closed bar anatomy (`open`, `high`, `low`, `close`, `volume`, `direction`, `body_pct`, `upper_wick_pct`, `lower_wick_pct`, `close_pos_pct`, `range_atr`) |
 | `recent_candles` | array | Last `N` closed bars (default 5, oldest first; `bars_ago: 0` is current bar) |
 | `volatility` | object | `atr14`, `adr20` (20-day prior completed daily average range, zero lookahead), `rel_vol` (volume / 20-bar SMA) |
-| `levels` | object | `orb15_high`, `orb15_low`, `ib60_high`, `ib60_low`, `r89_high`, `r89_low`, `r89_mid`, `r90_high`, `r90_low`, `r90_mid`, `pdh`, `pdl`, `vwap`, `vwap_up2`, `vwap_dn2` |
+| `levels` | object | `orb15_high`, `orb15_low`, `ib60_high`, `ib60_low`, `r89_high`, `r89_low`, `r89_mid`, `r90_high`, `r90_low`, `r90_mid`, `pdh`, `pdl`, `pdc`, `vwap`, `vwap_up2`, `vwap_dn2` |
 | `session_state` | object | Causal break/sweep states and ADR width buckets (details below) |
 | `playbook_5y` | object | Synced 5-year CME Globex reference hit rates for `market` (NY RTH & ASIA) |
 
@@ -101,6 +101,7 @@ Width buckets match TapePulse's 5-year CME probability engine (`engine/stats/pro
     "r90_mid": 6025.50,
     "pdh": 6049.50,
     "pdl": 5998.00,
+    "pdc": 6024.75,
     "vwap": 6035.25,
     "vwap_up2": 6050.50,
     "vwap_dn2": 6020.00

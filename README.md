@@ -9,7 +9,7 @@ Computes all session levels strictly causally from your own TradingView chart ba
 - **IB60** (`09:30–10:30 ET`) High / Low + 1-Side vs. 2-Side Break odds
 - **8–9 AM ET Pre-Market Range** + Midpoint + `<1.0x MAE` survival rates
 - **90m Pre-RTH Range (`08:00–09:30 ET`)** + Midpoint
-- **Prior NY RTH High / Low (`PDH / PDL`)**
+- **Prior NY RTH High / Low / Yesterday's Close (`PDH / PDL / PDC`)** — strictly causal from chart bars, with active level prices listed right inside the HUD table
 - **Session VWAP + 2σ Bands** with Inside-IB vs. Post-IB reversion odds
 - **Data Window Telemetry:** `ORB15 State`, `IB60 State`, `VWAP Z-Score`, `Relative Volume (20)`, `ATR (14)`, and `ADR (20D)`
 - **Closed-Bar JSON Packets (`tapepulse-hud/v1`):** non-repainting (`barstate.isconfirmed`) alerts for session events or every bar close
@@ -44,14 +44,14 @@ No external price feeds, no repainting, no lookahead, and zero invite-only lock-
 - **IB60 (09:30–10:30 ET):** First 60-minute NY Initial Balance High & Low.
 - **8–9 AM ET Range + Midpoint:** Pre-open NY range high, low, and 50% midpoint.
 - **90m Pre-RTH Range (08:00–09:30 ET) + Midpoint:** Extended pre-open range high, low, and midpoint.
-- **PDH / PDL:** Previous New York RTH session High & Low.
+- **PDH / PDL / PDC:** Previous New York RTH session High, Low, and Yesterday's Close (`PDC`) — plotted directly on chart and listed with exact chart-bar numbers inside the HUD table.
 - **Session VWAP + ±2σ Bands:** Anchored to the 09:30 ET NY RTH open.
 - **Data Window Telemetry:** Machine-readable `ORB15 State`, `IB60 State`, `VWAP Z-Score`, `Relative Volume (20)`, `ATR (14)`, and `ADR (20D)` values in TradingView's Data Window.
 
 ---
 
 ### 5-Year Empirical CME Probability Table (HUD)
-The optional corner table automatically detects the active futures root (`ES`/`MES`, `NQ`/`MNQ`, `GC`/`MGC`, `CL`/`MCL`, or manual override), shows live causal session state (`ORB`, `IB`, `VWAP z-score`), and lets you toggle between **NY RTH** and **ASIA** session focus.
+The optional corner table automatically detects the active futures root (`ES`/`MES`, `NQ`/`MNQ`, `GC`/`MGC`, `CL`/`MCL`, or manual override), shows live causal session state (`ORB`, `IB`, `VWAP z-score`) plus exact local chart-bar level prices (`Yesterday Close / PDC`, `PDH / PDL`, `ORB15`, `IB60`, `8–9 AM Mid / VWAP`), and lets you toggle between **NY RTH** and **ASIA** session focus.
 
 **Dataset & Methodology:**
 - **Sample:** 1,267 NY RTH sessions & 1,271 ASIA sessions (`00:00–07:00 UTC`) across CME Globex 1-minute data (`Jan 2022 – Nov 2026`).
