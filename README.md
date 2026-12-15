@@ -2,14 +2,14 @@
 
 Open-source (**MPL-2.0**) TradingView **Pine Script v6** indicator for **CME Globex futures** (`ES`/`MES`, `NQ`/`MNQ`, `GC`/`MGC`, `CL`/`MCL`) built by **[TapePulse](https://www.tapepulse.app)**.
 
-Computes all session levels strictly causally from your own TradingView chart bars (zero external raw exchange feeds), overlays derived **5-year CME Globex hit rates** (`1,267 NY RTH` and `1,271 ASIA` sessions, Jan 2022–Nov 2026, roll days excluded), and optionally emits non-repainting closed-bar **AI Agent JSON alert packets (`tapepulse-hud/v1`)** plus **Data Window exports**.
+Computes all session levels strictly causally from your own TradingView chart bars (zero external raw exchange feeds), overlays derived **5-year CME Globex hit rates** (`1,277 NY RTH` and `1,281 ASIA` sessions, Jan 2022–Dec 2026, roll days excluded), and optionally emits non-repainting closed-bar **AI Agent JSON alert packets (`tapepulse-hud/v1`)** plus **Data Window exports**.
 
 ## Included Levels, Telemetry & HUD Metrics
 - **ORB15** (`09:30–09:45 ET`) High / Low + 1x Extension & Both-Sides Sweep odds
 - **IB60** (`09:30–10:30 ET`) High / Low + 1-Side vs. 2-Side Break odds
 - **8–9 AM ET Pre-Market Range** + Midpoint + `<1.0x MAE` survival rates
 - **90m Pre-RTH Range (`08:00–09:30 ET`)** + Midpoint
-- **Prior NY RTH High / Low / Yesterday's Close (`PDH / PDL / PDC`)** — strictly causal from chart bars, with active level prices listed right inside the HUD table
+- **Prior NY RTH High / Low / Yesterday's Close (`PDH / PDL / PDC`)** — strictly causal from chart bars, with active level prices, `(Forming)` / `(Prev)` / `Waiting` status tags, and causal ASIA ORB15 / IB60 / VWAP levels right inside the HUD table
 - **Session VWAP + 2σ Bands** with Inside-IB vs. Post-IB reversion odds
 - **Data Window Telemetry:** `ORB15 State`, `IB60 State`, `VWAP Z-Score`, `Relative Volume (20)`, `ATR (14)`, and `ADR (20D)`
 - **Closed-Bar JSON Packets (`tapepulse-hud/v1`):** non-repainting (`barstate.isconfirmed`) alerts for session events or every bar close
@@ -54,7 +54,7 @@ No external price feeds, no repainting, no lookahead, and zero invite-only lock-
 The optional corner table automatically detects the active futures root (`ES`/`MES`, `NQ`/`MNQ`, `GC`/`MGC`, `CL`/`MCL`, or manual override), shows live causal session state (`ORB`, `IB`, `VWAP z-score`) plus exact local chart-bar level prices (`Yesterday Close / PDC`, `PDH / PDL`, `ORB15`, `IB60`, `8–9 AM Mid / VWAP`), and lets you toggle between **NY RTH** and **ASIA** session focus.
 
 **Dataset & Methodology:**
-- **Sample:** 1,267 NY RTH sessions & 1,271 ASIA sessions (`00:00–07:00 UTC`) across CME Globex 1-minute data (`Jan 2022 – Nov 2026`).
+- **Sample:** 1,277 NY RTH sessions & 1,281 ASIA sessions (`00:00–07:00 UTC`) across CME Globex 1-minute data (`Jan 2022 – Dec 2026`).
 - **Clean Filtering:** Quarterly/monthly contract roll days are excluded from all ratios.
 - **Key Metrics Shown (NY RTH):**
   - *Small Gap Fill (<0.25 ADR)* — intraday fill rate when the NY open gaps modestly.
